@@ -1,0 +1,58 @@
+import java.util.Objects;
+
+/**
+ * Binary search practice. Run with: javac BinarySearch.java && java BinarySearch
+ */
+public final class BinarySearch {
+    private BinarySearch() {}
+
+    /**
+     * Returns the first index of target in a sorted ascending array, or -1.
+     * Runs in O(log n) time and O(1) extra space; does not modify the input.
+     * @throws NullPointerException if values is null
+     */
+    public static int firstIndexOf(int[] values, int target) {
+        Objects.requireNonNull(values, "values");
+        int low = 0;
+        int high = values.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (values[mid] < target) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low < values.length && values[low] == target ? low : -1;
+    }
+
+    private static void check(int expected, int[] values, int target) {
+        int actual = firstIndexOf(values, target);
+        if (actual != expected) {
+            throw new AssertionError("Expected " + expected + ", got " + actual);
+        }
+    }
+
+    public static void main(String[] args) {
+        check(-1, new int[] {}, 3);
+        check(0, new int[] {3}, 3);
+        check(-1, new int[] {3}, 2);
+        check(0, new int[] {1, 3, 5, 7}, 1);
+        check(3, new int[] {1, 3, 5, 7}, 7);
+        check(2, new int[] {1, 3, 5, 7}, 5);
+        check(-1, new int[] {1, 3, 5, 7}, 4);
+        check(-1, new int[] {1, 3, 5, 7}, 0);
+        check(-1, new int[] {1, 3, 5, 7}, 8);
+        check(1, new int[] {1, 3, 3, 3, 5}, 3);
+        check(0, new int[] {2, 2, 2}, 2);
+        check(0, new int[] {Integer.MIN_VALUE, 0, Integer.MAX_VALUE}, Integer.MIN_VALUE);
+        check(2, new int[] {Integer.MIN_VALUE, 0, Integer.MAX_VALUE}, Integer.MAX_VALUE);
+        try {
+            firstIndexOf(null, 0);
+            throw new AssertionError("Null input must be rejected");
+        } catch (NullPointerException expected) {
+            // Expected contract.
+        }
+        System.out.println("All 14 binary search checks passed.");
+    }
+}
