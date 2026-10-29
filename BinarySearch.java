@@ -53,6 +53,29 @@ public final class BinarySearch {
         } catch (NullPointerException expected) {
             // Expected contract.
         }
-        System.out.println("All 14 binary search checks passed.");
+        // Compare against an independent linear scan over reproducible random inputs.
+        java.util.Random random = new java.util.Random(1068);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = new int[random.nextInt(65)];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = random.nextInt(21) - 10;
+            }
+            java.util.Arrays.sort(values);
+            int[] original = values.clone();
+            for (int target = -11; target <= 11; target++) {
+                int expected = -1;
+                for (int i = 0; i < values.length; i++) {
+                    if (values[i] == target) {
+                        expected = i;
+                        break;
+                    }
+                }
+                check(expected, values, target);
+            }
+            if (!java.util.Arrays.equals(values, original)) {
+                throw new AssertionError("Search modified its input");
+            }
+        }
+        System.out.println("All 14 examples and 11,500 randomized search checks passed.");
     }
 }
