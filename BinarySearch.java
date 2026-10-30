@@ -26,6 +26,26 @@ public final class BinarySearch {
         return low < values.length && values[low] == target ? low : -1;
     }
 
+    /**
+     * Returns the last index of target in a sorted ascending array, or -1.
+     * Runs in O(log n) time and O(1) space without modifying input.
+     * @throws NullPointerException if values is null
+     */
+    public static int lastIndexOf(int[] values, int target) {
+        Objects.requireNonNull(values, "values");
+        int low = 0;
+        int high = values.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (values[mid] <= target) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low > 0 && values[low - 1] == target ? low - 1 : -1;
+    }
+
     private static void check(int expected, int[] values, int target) {
         int actual = firstIndexOf(values, target);
         if (actual != expected) {
@@ -53,6 +73,16 @@ public final class BinarySearch {
         } catch (NullPointerException expected) {
             // Expected contract.
         }
+        if (lastIndexOf(new int[] {Integer.MIN_VALUE, 0, Integer.MAX_VALUE,
+                Integer.MAX_VALUE}, Integer.MAX_VALUE) != 3) {
+            throw new AssertionError("Integer maximum duplicate boundary failed");
+        }
+        try {
+            lastIndexOf(null, 0);
+            throw new AssertionError("Null input must be rejected");
+        } catch (NullPointerException expected) {
+            // Expected contract.
+        }
         // Compare against an independent linear scan over reproducible random inputs.
         java.util.Random random = new java.util.Random(1068);
         for (int trial = 0; trial < 500; trial++) {
@@ -71,11 +101,21 @@ public final class BinarySearch {
                     }
                 }
                 check(expected, values, target);
+                int expectedLast = -1;
+                for (int i = values.length - 1; i >= 0; i--) {
+                    if (values[i] == target) {
+                        expectedLast = i;
+                        break;
+                    }
+                }
+                if (lastIndexOf(values, target) != expectedLast) {
+                    throw new AssertionError("Incorrect last occurrence");
+                }
             }
             if (!java.util.Arrays.equals(values, original)) {
                 throw new AssertionError("Search modified its input");
             }
         }
-        System.out.println("All 14 examples and 11,500 randomized search checks passed.");
+        System.out.println("All 14 examples and 23,000 randomized first/last search checks passed.");
     }
 }
