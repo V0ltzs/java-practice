@@ -51,6 +51,27 @@ public final class InsertionSort {
         } catch (NullPointerException expected) {
             // Expected contract.
         }
-        System.out.println("All 506 sorting cases and null check passed.");
+        // Exhaust every array of length 0..7 over {-1, 0, 1}.
+        int exhaustive = 0;
+        for (int length = 0; length <= 7; length++) {
+            int combinations = (int) Math.pow(3, length);
+            for (int encoded = 0; encoded < combinations; encoded++) {
+                int[] values = new int[length];
+                int remaining = encoded;
+                for (int i = 0; i < length; i++) {
+                    values[i] = remaining % 3 - 1;
+                    remaining /= 3;
+                }
+                check(values);
+                int[] sorted = values.clone();
+                sort(values);
+                if (!Arrays.equals(values, sorted)) {
+                    throw new AssertionError("Sorting twice changed the result");
+                }
+                exhaustive++;
+            }
+        }
+        System.out.println("All 506 random/example cases, " + exhaustive
+                + " exhaustive cases, idempotence checks and null check passed.");
     }
 }
