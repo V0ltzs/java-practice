@@ -46,6 +46,15 @@ public final class BinarySearch {
         return low > 0 && values[low - 1] == target ? low - 1 : -1;
     }
 
+    /**
+     * Counts target occurrences in a sorted ascending array in O(log n) time.
+     * Returns zero when absent; does not modify input; rejects null.
+     */
+    public static int countOccurrences(int[] values, int target) {
+        int first = firstIndexOf(values, target);
+        return first == -1 ? 0 : lastIndexOf(values, target) - first + 1;
+    }
+
     private static void check(int expected, int[] values, int target) {
         int actual = firstIndexOf(values, target);
         if (actual != expected) {
@@ -83,6 +92,18 @@ public final class BinarySearch {
         } catch (NullPointerException expected) {
             // Expected contract.
         }
+        if (countOccurrences(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE},
+                Integer.MAX_VALUE) != 2
+                || countOccurrences(new int[] {Integer.MIN_VALUE}, Integer.MIN_VALUE) != 1
+                || countOccurrences(new int[] {}, 0) != 0) {
+            throw new AssertionError("Occurrence count boundary failure");
+        }
+        try {
+            countOccurrences(null, 0);
+            throw new AssertionError("Null count input must be rejected");
+        } catch (NullPointerException expected) {
+            // Expected contract.
+        }
         // Compare against an independent linear scan over reproducible random inputs.
         java.util.Random random = new java.util.Random(1068);
         for (int trial = 0; trial < 500; trial++) {
@@ -101,6 +122,13 @@ public final class BinarySearch {
                     }
                 }
                 check(expected, values, target);
+                int expectedCount = 0;
+                for (int value : values) {
+                    if (value == target) expectedCount++;
+                }
+                if (countOccurrences(values, target) != expectedCount) {
+                    throw new AssertionError("Incorrect occurrence count");
+                }
                 int expectedLast = -1;
                 for (int i = values.length - 1; i >= 0; i--) {
                     if (values[i] == target) {
@@ -116,6 +144,6 @@ public final class BinarySearch {
                 throw new AssertionError("Search modified its input");
             }
         }
-        System.out.println("All 14 examples and 23,000 randomized first/last search checks passed.");
+        System.out.println("All 14 examples and 34,500 randomized first/last/count checks passed.");
     }
 }
