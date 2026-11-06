@@ -9,17 +9,21 @@ public final class RunChecks {
         if (compiler == null) {
             throw new IllegalStateException("A JDK with the Java compiler is required.");
         }
+        String[] suites = {"BinarySearch", "BinarySearchExtremes", "InsertionSort",
+                "Gcd", "BracketBalance"};
         Path output = Files.createTempDirectory("java-practice-checks-");
         try {
-            int result = compiler.run(null, System.out, System.err,
-                    "--release", "17", "-d", output.toString(),
-                    "BinarySearch.java", "BinarySearchExtremes.java", "InsertionSort.java");
+            var options = new java.util.ArrayList<String>(java.util.List.of(
+                    "-source", "17", "-target", "17", "-Xlint:-options", "-d", output.toString()));
+            for (String suite : suites) {
+                options.add(suite + ".java");
+            }
+            int result = compiler.run(null, System.out, System.err, options.toArray(String[]::new));
             if (result != 0) throw new AssertionError("Compilation failed: " + result);
             try (var loader = new URLClassLoader(
                     new java.net.URL[] {output.toUri().toURL()},
                     ClassLoader.getPlatformClassLoader())) {
-                for (String name : new String[] {
-                        "BinarySearch", "BinarySearchExtremes", "InsertionSort"}) {
+                for (String name : suites) {
                     try {
                         loader.loadClass(name).getMethod("main", String[].class)
                                 .invoke(null, (Object) new String[0]);
