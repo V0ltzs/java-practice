@@ -15,6 +15,14 @@ public final class Gcd {
         return a;
     }
 
+    /** Returns the nonnegative least common multiple, or zero if either input is zero. */
+    public static long lcm(int left, int right) {
+        if (left == 0 || right == 0) {
+            return 0;
+        }
+        return Math.abs((left / gcd(left, right)) * right);
+    }
+
     public static void main(String[] args) {
         check(0, 0, 0);
         check(0, -42, 42);
@@ -28,9 +36,28 @@ public final class Gcd {
                     expected--;
                 }
                 check(a, b, expected);
+                int multiple = 0;
+                if (a != 0 && b != 0) {
+                    multiple = Math.abs(a);
+                    while (multiple % b != 0) {
+                        multiple += Math.abs(a);
+                    }
+                }
+                checkLcm(a, b, multiple);
             }
         }
-        System.out.println("6,566 GCD checks passed.");
+        checkLcm(Integer.MIN_VALUE, Integer.MAX_VALUE, 4611686016279904256L);
+        checkLcm(Integer.MIN_VALUE, Integer.MIN_VALUE, 2147483648L);
+        checkLcm(Integer.MIN_VALUE, 0, 0);
+        System.out.println("6,566 GCD checks and 6,564 LCM checks passed.");
+    }
+
+    private static void checkLcm(int a, int b, long expected) {
+        long actual = lcm(a, b);
+        if (actual != expected) {
+            throw new AssertionError("lcm(" + a + ", " + b + ") = " + actual
+                    + ", expected " + expected);
+        }
     }
 
     private static void check(int a, int b, long expected) {
