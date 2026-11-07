@@ -9,11 +9,17 @@ public final class InsertionSort {
      * Already sorted input takes O(n) time. Null input is rejected.
      */
     public static void sort(int[] values) {
+        sort(values, 0, values.length);
+    }
+
+    /** Sorts only the half-open range [from, to) in place. */
+    public static void sort(int[] values, int from, int to) {
         Objects.requireNonNull(values, "values");
-        for (int i = 1; i < values.length; i++) {
+        Objects.checkFromToIndex(from, to, values.length);
+        for (int i = from; i < to; i++) {
             int value = values[i];
             int j = i;
-            while (j > 0 && values[j - 1] > value) {
+            while (j > from && values[j - 1] > value) {
                 values[j] = values[j - 1];
                 j--;
             }
@@ -31,6 +37,30 @@ public final class InsertionSort {
     }
 
     public static void main(String[] args) {
+        for (int from = 0; from <= 6; from++) {
+            for (int to = from; to <= 6; to++) {
+                int[] input = {9, -3, 2, 2, -5, 8};
+                int[] expected = input.clone();
+                Arrays.sort(expected, from, to);
+                sort(input, from, to);
+                if (!Arrays.equals(input, expected)) {
+                    throw new AssertionError("Sort mismatch for range [" + from + ", " + to + ")");
+                }
+            }
+        }
+        int[][] invalidRanges = {{-1, 1}, {0, 4}, {2, 1}};
+        for (int[] range : invalidRanges) {
+            int[] values = {3, 2, 1};
+            try {
+                sort(values, range[0], range[1]);
+                throw new AssertionError("Invalid range was accepted");
+            } catch (IndexOutOfBoundsException expected) {
+                if (!Arrays.equals(values, new int[] {3, 2, 1})) {
+                    throw new AssertionError("Invalid range modified the array");
+                }
+            }
+        }
+        System.out.println("28 range sorts and 3 invalid range checks passed.");
         check(new int[] {});
         check(new int[] {7});
         check(new int[] {1, 2, 3, 4});
