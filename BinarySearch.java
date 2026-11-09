@@ -12,18 +12,8 @@ public final class BinarySearch {
      * @throws NullPointerException if values is null
      */
     public static int firstIndexOf(int[] values, int target) {
-        Objects.requireNonNull(values, "values");
-        int low = 0;
-        int high = values.length;
-        while (low < high) {
-            int mid = low + (high - low) / 2;
-            if (values[mid] < target) {
-                low = mid + 1;
-            } else {
-                high = mid;
-            }
-        }
-        return low < values.length && values[low] == target ? low : -1;
+        int index = bound(values, target, false);
+        return index < values.length && values[index] == target ? index : -1;
     }
 
     /**
@@ -32,18 +22,8 @@ public final class BinarySearch {
      * @throws NullPointerException if values is null
      */
     public static int lastIndexOf(int[] values, int target) {
-        Objects.requireNonNull(values, "values");
-        int low = 0;
-        int high = values.length;
-        while (low < high) {
-            int mid = low + (high - low) / 2;
-            if (values[mid] <= target) {
-                low = mid + 1;
-            } else {
-                high = mid;
-            }
-        }
-        return low > 0 && values[low - 1] == target ? low - 1 : -1;
+        int index = bound(values, target, true) - 1;
+        return index >= 0 && values[index] == target ? index : -1;
     }
 
     /**
@@ -53,6 +33,33 @@ public final class BinarySearch {
     public static int countOccurrences(int[] values, int target) {
         int first = firstIndexOf(values, target);
         return first == -1 ? 0 : lastIndexOf(values, target) - first + 1;
+    }
+
+    /**
+     * Counts values in the inclusive interval [minimum, maximum] in a sorted
+     * ascending array. An inverted interval is empty. Takes O(log n) time.
+     */
+    public static int countInRange(int[] values, int minimum, int maximum) {
+        Objects.requireNonNull(values, "values");
+        if (minimum > maximum) {
+            return 0;
+        }
+        return bound(values, maximum, true) - bound(values, minimum, false);
+    }
+
+    private static int bound(int[] values, int target, boolean afterEquals) {
+        Objects.requireNonNull(values, "values");
+        int low = 0;
+        int high = values.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (values[mid] < target || (afterEquals && values[mid] == target)) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low;
     }
 
     private static void check(int expected, int[] values, int target) {
@@ -104,6 +111,14 @@ public final class BinarySearch {
         } catch (NullPointerException expected) {
             // Expected contract.
         }
+        int[] extremes = {Integer.MIN_VALUE, -1, 0, Integer.MAX_VALUE, Integer.MAX_VALUE};
+        if (countInRange(extremes, Integer.MIN_VALUE, Integer.MAX_VALUE) != 5
+                || countInRange(extremes, Integer.MAX_VALUE, Integer.MAX_VALUE) != 2
+                || countInRange(extremes, 1, 100) != 0
+                || countInRange(extremes, 1, -1) != 0
+                || countInRange(new int[0], -1, 1) != 0) {
+            throw new AssertionError("Range count boundary failure");
+        }
         // Compare against an independent linear scan over reproducible random inputs.
         java.util.Random random = new java.util.Random(1068);
         for (int trial = 0; trial < 500; trial++) {
@@ -122,6 +137,13 @@ public final class BinarySearch {
                     }
                 }
                 check(expected, values, target);
+                int expectedRange = 0;
+                for (int value : values) {
+                    if (value >= target && value <= target + 3) expectedRange++;
+                }
+                if (countInRange(values, target, target + 3) != expectedRange) {
+                    throw new AssertionError("Incorrect range count");
+                }
                 int expectedCount = 0;
                 for (int value : values) {
                     if (value == target) expectedCount++;
@@ -144,6 +166,6 @@ public final class BinarySearch {
                 throw new AssertionError("Search modified its input");
             }
         }
-        System.out.println("All 14 examples and 34,500 randomized first/last/count checks passed.");
+        System.out.println("All binary search examples and 46,000 randomized checks passed.");
     }
 }
