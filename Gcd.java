@@ -23,6 +23,30 @@ public final class Gcd {
         return Math.abs((left / gcd(left, right)) * right);
     }
 
+    /** Coefficients x and y satisfy left * x + right * y == gcd. */
+    public record Bezout(long gcd, long x, long y) {}
+
+    /** Finds the nonnegative GCD and its coefficients using extended Euclid. */
+    public static Bezout extendedGcd(int left, int right) {
+        long a = Math.abs((long) left);
+        long b = Math.abs((long) right);
+        long x = 1, nextX = 0;
+        long y = 0, nextY = 1;
+        while (b != 0) {
+            long quotient = a / b;
+            long remainder = a % b;
+            long newX = x - quotient * nextX;
+            long newY = y - quotient * nextY;
+            a = b;
+            b = remainder;
+            x = nextX;
+            nextX = newX;
+            y = nextY;
+            nextY = newY;
+        }
+        return new Bezout(a, left < 0 ? -x : x, right < 0 ? -y : y);
+    }
+
     public static void main(String[] args) {
         check(0, 0, 0);
         check(0, -42, 42);
@@ -49,7 +73,7 @@ public final class Gcd {
         checkLcm(Integer.MIN_VALUE, Integer.MAX_VALUE, 4611686016279904256L);
         checkLcm(Integer.MIN_VALUE, Integer.MIN_VALUE, 2147483648L);
         checkLcm(Integer.MIN_VALUE, 0, 0);
-        System.out.println("6,566 GCD checks and 6,564 LCM checks passed.");
+        System.out.println("6,566 GCD and Bezout checks and 6,564 LCM checks passed.");
     }
 
     private static void checkLcm(int a, int b, long expected) {
@@ -61,6 +85,10 @@ public final class Gcd {
     }
 
     private static void check(int a, int b, long expected) {
+        Bezout result = extendedGcd(a, b);
+        if (result.gcd() != expected || a * result.x() + b * result.y() != expected) {
+            throw new AssertionError("Invalid extended GCD for " + a + " and " + b);
+        }
         long actual = gcd(a, b);
         if (actual != expected) {
             throw new AssertionError("gcd(" + a + ", " + b + ") = " + actual
