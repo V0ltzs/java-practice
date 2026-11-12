@@ -10,7 +10,7 @@ public final class RunChecks {
             throw new IllegalStateException("A JDK with the Java compiler is required.");
         }
         String[] suites = {"BinarySearch", "BinarySearchExtremes", "InsertionSort",
-                "Gcd", "BracketBalance"};
+                "Gcd", "BracketBalance", "PrefixSums"};
         var selected = new java.util.LinkedHashSet<String>();
         var known = java.util.List.of(suites);
         for (String name : args) {
