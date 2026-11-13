@@ -47,7 +47,59 @@ public final class Gcd {
         return new Bezout(a, left < 0 ? -x : x, right < 0 ? -y : y);
     }
 
+    /**
+     * Returns the inverse in [0, modulus).
+     * @throws IllegalArgumentException if modulus is less than two
+     * @throws ArithmeticException if value and modulus are not coprime
+     */
+    public static int modularInverse(int value, int modulus) {
+        if (modulus < 2) {
+            throw new IllegalArgumentException("Modulus must be at least two");
+        }
+        Bezout result = extendedGcd(value, modulus);
+        if (result.gcd() != 1) {
+            throw new ArithmeticException("Value and modulus must be coprime");
+        }
+        return Math.floorMod(result.x(), modulus);
+    }
+
+    private static void checkInverses() {
+        for (int modulus = 2; modulus <= 32; modulus++) {
+            for (int value = -32; value <= 32; value++) {
+                int expected = 0;
+                while (expected < modulus && Math.floorMod(value * expected, modulus) != 1) {
+                    expected++;
+                }
+                int actual;
+                try {
+                    actual = modularInverse(value, modulus);
+                } catch (ArithmeticException failure) {
+                    if (expected == modulus) {
+                        continue;
+                    }
+                    throw failure;
+                }
+                if (actual != expected) {
+                    throw new AssertionError("Wrong inverse for " + value + " modulo " + modulus);
+                }
+            }
+        }
+        if (modularInverse(Integer.MIN_VALUE, Integer.MAX_VALUE) != Integer.MAX_VALUE - 1) {
+            throw new AssertionError("Wrong inverse at integer limits");
+        }
+        for (int modulus : new int[] {-7, 0, 1}) {
+            try {
+                modularInverse(3, modulus);
+                throw new AssertionError("Accepted invalid modulus " + modulus);
+            } catch (IllegalArgumentException expected) {
+                // Invalid moduli are rejected.
+            }
+        }
+        System.out.println("2,019 modular inverse checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkInverses();
         check(0, 0, 0);
         check(0, -42, 42);
         check(Integer.MIN_VALUE, 0, 2147483648L);
