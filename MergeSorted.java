@@ -1,27 +1,47 @@
 import java.util.Arrays;
 import java.util.Random;
 
-/** Merge two ascending arrays in linear time. */
+/** Merge sorted arrays and sort arbitrary arrays by merging. */
 public final class MergeSorted {
     private MergeSorted() {}
 
     /** Returns a new sorted array containing all elements from both inputs. */
     public static int[] merge(int[] left, int[] right) {
         int[] result = new int[Math.addExact(left.length, right.length)];
-        int i = 0;
-        int j = 0;
-        int out = 0;
-        while (i < left.length && j < right.length) {
+        mergeInto(left, 0, left.length, right, 0, right.length, result, 0);
+        return result;
+    }
+
+    /** Returns a sorted copy in O(n log n) time using O(n) extra space. */
+    public static int[] sortedCopy(int[] values) {
+        int[] result = values.clone();
+        sort(result, new int[result.length], 0, result.length);
+        return result;
+    }
+
+    private static void sort(int[] values, int[] buffer, int start, int end) {
+        if (end - start < 2) {
+            return;
+        }
+        int mid = start + (end - start) / 2;
+        sort(values, buffer, start, mid);
+        sort(values, buffer, mid, end);
+        mergeInto(values, start, mid, values, mid, end, buffer, start);
+        System.arraycopy(buffer, start, values, start, end - start);
+    }
+
+    private static void mergeInto(int[] left, int i, int leftEnd,
+            int[] right, int j, int rightEnd, int[] result, int out) {
+        while (i < leftEnd && j < rightEnd) {
             if (left[i] <= right[j]) {
                 result[out++] = left[i++];
             } else {
                 result[out++] = right[j++];
             }
         }
-        System.arraycopy(left, i, result, out, left.length - i);
-        out += left.length - i;
-        System.arraycopy(right, j, result, out, right.length - j);
-        return result;
+        System.arraycopy(left, i, result, out, leftEnd - i);
+        out += leftEnd - i;
+        System.arraycopy(right, j, result, out, rightEnd - j);
     }
 
     public static void main(String[] args) {
@@ -36,6 +56,25 @@ public final class MergeSorted {
             check(left, right);
         }
         System.out.println("504 sorted merge checks passed.");
+
+        checkSort(new int[0]);
+        checkSort(new int[] {7});
+        checkSort(new int[] {Integer.MAX_VALUE, 0, 0, Integer.MIN_VALUE});
+        checkSort(new int[] {-4, -1, 0, 3, 8});
+        for (int trial = 0; trial < 500; trial++) {
+            checkSort(random.ints(random.nextInt(100), -20, 21).toArray());
+        }
+        System.out.println("504 merge sort checks passed.");
+    }
+
+    private static void checkSort(int[] values) {
+        int[] original = values.clone();
+        int[] expected = values.clone();
+        Arrays.sort(expected);
+        int[] actual = sortedCopy(values);
+        if (actual == values || !Arrays.equals(expected, actual) || !Arrays.equals(original, values)) {
+            throw new AssertionError("Merge sort returned a wrong result or reused or changed the input");
+        }
     }
 
     private static void check(int[] left, int[] right) {
