@@ -44,7 +44,36 @@ public final class MergeSorted {
         System.arraycopy(right, j, result, out, rightEnd - j);
     }
 
+    /** Returns the sorted multiset intersection of two ascending arrays. */
+    public static int[] intersect(int[] left, int[] right) {
+        int[] common = new int[Math.min(left.length, right.length)];
+        int i = 0;
+        int j = 0;
+        int size = 0;
+        while (i < left.length && j < right.length) {
+            if (left[i] < right[j]) {
+                i++;
+            } else if (left[i] > right[j]) {
+                j++;
+            } else {
+                common[size++] = left[i];
+                i++;
+                j++;
+            }
+        }
+        return Arrays.copyOf(common, size);
+    }
+
     public static void main(String[] args) {
+        if (!Arrays.equals(intersect(new int[] {1, 1, 1, 3, 5}, new int[] {1, 1, 2, 5}),
+                new int[] {1, 1, 5})
+                || intersect(new int[0], new int[] {0}).length != 0
+                || intersect(new int[] {-1}, new int[] {1}).length != 0
+                || !Arrays.equals(intersect(new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE},
+                        new int[] {Integer.MAX_VALUE}), new int[] {Integer.MAX_VALUE})) {
+            throw new AssertionError("Sorted multiset intersection failed");
+        }
+        System.out.println("4 sorted intersection checks passed.");
         check(new int[0], new int[0]);
         check(new int[0], new int[] {1, 2});
         check(new int[] {1, 2}, new int[0]);
