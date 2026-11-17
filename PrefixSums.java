@@ -61,7 +61,48 @@ public final class PrefixSums {
         System.out.println("502 contiguous range count checks passed.");
     }
 
+    /** Returns the longest contiguous range length with the given sum, or zero. */
+    public static int longestRangeWithSum(int[] values, int target) {
+        var first = new java.util.HashMap<Long, Integer>();
+        first.put(0L, 0);
+        long prefix = 0;
+        int longest = 0;
+        for (int i = 0; i < values.length; i++) {
+            prefix += values[i];
+            int end = i + 1;
+            Integer start = first.get(prefix - target);
+            if (start != null) {
+                longest = Math.max(longest, end - start);
+            }
+            first.putIfAbsent(prefix, end);
+        }
+        return longest;
+    }
+
     public static void main(String[] args) {
+        var rangeRandom = new java.util.Random(1717);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] sample = rangeRandom.ints(rangeRandom.nextInt(25), -4, 5).toArray();
+            int target = rangeRandom.nextInt(17) - 8;
+            int expectedLength = 0;
+            for (int start = 0; start < sample.length; start++) {
+                long sum = 0;
+                for (int end = start; end < sample.length; end++) {
+                    sum += sample[end];
+                    if (sum == target) {
+                        expectedLength = Math.max(expectedLength, end - start + 1);
+                    }
+                }
+            }
+            if (longestRangeWithSum(sample, target) != expectedLength) {
+                throw new AssertionError("Longest range differs from exhaustive search");
+            }
+        }
+        if (longestRangeWithSum(new int[] {0, 0, 0}, 0) != 3
+                || longestRangeWithSum(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE}, -2) != 0) {
+            throw new AssertionError("Longest range failed a repeated prefix or overflow check");
+        }
+        System.out.println("502 longest range checks passed.");
         checkRangeCounts();
         int[] input = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE};
         PrefixSums snapshot = new PrefixSums(input);
