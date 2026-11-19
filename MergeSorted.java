@@ -64,7 +64,40 @@ public final class MergeSorted {
         return Arrays.copyOf(common, size);
     }
 
+    private static void checkIntersection(int[] left, int[] right) {
+        int[] originalLeft = left.clone();
+        int[] originalRight = right.clone();
+        var counts = new java.util.HashMap<Integer, Integer>();
+        for (int value : right) {
+            counts.merge(value, 1, Integer::sum);
+        }
+        var expected = new java.util.ArrayList<Integer>();
+        for (int value : left) {
+            int count = counts.getOrDefault(value, 0);
+            if (count > 0) {
+                expected.add(value);
+                counts.put(value, count - 1);
+            }
+        }
+        int[] actual = intersect(left, right);
+        int[] oracle = expected.stream().mapToInt(Integer::intValue).toArray();
+        if (!Arrays.equals(actual, oracle) || actual == left || actual == right
+                || !Arrays.equals(left, originalLeft) || !Arrays.equals(right, originalRight)
+                || !Arrays.equals(actual, intersect(right, left))) {
+            throw new AssertionError("Intersection violated multiplicity, symmetry, or input preservation");
+        }
+    }
+
     public static void main(String[] args) {
+        Random intersectionRandom = new Random(1919);
+        for (int trial = 0; trial < 1000; trial++) {
+            int[] left = intersectionRandom.ints(intersectionRandom.nextInt(50), -5, 6).sorted().toArray();
+            int[] right = intersectionRandom.ints(intersectionRandom.nextInt(50), -5, 6).sorted().toArray();
+            checkIntersection(left, right);
+        }
+        int[] shared = {Integer.MIN_VALUE, 0, 0, Integer.MAX_VALUE};
+        checkIntersection(shared, shared);
+        System.out.println("1,001 intersection oracle and input preservation checks passed.");
         if (!Arrays.equals(intersect(new int[] {1, 1, 1, 3, 5}, new int[] {1, 1, 2, 5}),
                 new int[] {1, 1, 5})
                 || intersect(new int[0], new int[] {0}).length != 0
