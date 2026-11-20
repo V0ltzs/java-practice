@@ -79,7 +79,54 @@ public final class PrefixSums {
         return longest;
     }
 
+    /** Maximum sum of a nonempty contiguous range in O(n) time and O(1) space. */
+    public static long maxRangeSum(int[] values) {
+        Objects.requireNonNull(values, "values");
+        if (values.length == 0) {
+            throw new IllegalArgumentException("A nonempty array is required");
+        }
+        long ending = values[0];
+        long best = ending;
+        for (int i = 1; i < values.length; i++) {
+            ending = Math.max(values[i], ending + values[i]);
+            best = Math.max(best, ending);
+        }
+        return best;
+    }
+
+    private static void checkMaxRangeSum() {
+        Random random = new Random(2020);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(1 + random.nextInt(30), -20, 21).toArray();
+            long expected = Long.MIN_VALUE;
+            for (int start = 0; start < values.length; start++) {
+                long sum = 0;
+                for (int end = start; end < values.length; end++) {
+                    sum += values[end];
+                    expected = Math.max(expected, sum);
+                }
+            }
+            int[] snapshot = values.clone();
+            if (maxRangeSum(values) != expected || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Maximum range sum differs from exhaustive search");
+            }
+        }
+        if (maxRangeSum(new int[] {-8, -2, -5}) != -2
+                || maxRangeSum(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE}) != 4_294_967_294L
+                || maxRangeSum(new int[] {Integer.MIN_VALUE}) != Integer.MIN_VALUE) {
+            throw new AssertionError("Maximum range sum failed a boundary case");
+        }
+        try {
+            maxRangeSum(new int[0]);
+            throw new AssertionError("Empty input should be rejected");
+        } catch (IllegalArgumentException expected) {
+            // No nonempty range exists.
+        }
+        System.out.println("504 maximum range sum checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkMaxRangeSum();
         var rangeRandom = new java.util.Random(1717);
         for (int trial = 0; trial < 500; trial++) {
             int[] sample = rangeRandom.ints(rangeRandom.nextInt(25), -4, 5).toArray();
