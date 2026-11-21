@@ -88,7 +88,46 @@ public final class MergeSorted {
         }
     }
 
+    /** Returns the sorted set union of two ascending arrays in O(n + m) time. */
+    public static int[] union(int[] left, int[] right) {
+        int[] merged = merge(left, right);
+        int size = 0;
+        for (int value : merged) {
+            if (size == 0 || merged[size - 1] != value) {
+                merged[size++] = value;
+            }
+        }
+        return Arrays.copyOf(merged, size);
+    }
+
+    private static void checkUnion(int[] left, int[] right) {
+        int[] leftSnapshot = left.clone();
+        int[] rightSnapshot = right.clone();
+        var expected = new java.util.TreeSet<Integer>();
+        for (int value : left) {
+            expected.add(value);
+        }
+        for (int value : right) {
+            expected.add(value);
+        }
+        int[] oracle = expected.stream().mapToInt(Integer::intValue).toArray();
+        int[] actual = union(left, right);
+        if (!Arrays.equals(actual, oracle) || actual == left || actual == right
+                || !Arrays.equals(left, leftSnapshot) || !Arrays.equals(right, rightSnapshot)) {
+            throw new AssertionError("Sorted union differs from set union or changes an input");
+        }
+    }
+
     public static void main(String[] args) {
+        checkUnion(new int[0], new int[0]);
+        checkUnion(new int[] {Integer.MIN_VALUE, 0, 0}, new int[] {0, Integer.MAX_VALUE});
+        checkUnion(new int[] {1, 1}, new int[0]);
+        Random unionRandom = new Random(2121);
+        for (int trial = 0; trial < 500; trial++) {
+            checkUnion(unionRandom.ints(unionRandom.nextInt(40), -10, 11).sorted().toArray(),
+                    unionRandom.ints(unionRandom.nextInt(40), -10, 11).sorted().toArray());
+        }
+        System.out.println("503 sorted set union checks passed.");
         Random intersectionRandom = new Random(1919);
         for (int trial = 0; trial < 1000; trial++) {
             int[] left = intersectionRandom.ints(intersectionRandom.nextInt(50), -5, 6).sorted().toArray();
