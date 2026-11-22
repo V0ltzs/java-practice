@@ -98,7 +98,53 @@ public final class Gcd {
         System.out.println("2,019 modular inverse checks passed.");
     }
 
+    /** Computes base^exponent modulo a positive modulus in O(log exponent) time. */
+    public static int modularPower(int base, int exponent, int modulus) {
+        if (exponent < 0 || modulus <= 0) {
+            throw new IllegalArgumentException("Exponent must be nonnegative and modulus positive");
+        }
+        long factor = Math.floorMod(base, modulus);
+        long result = 1 % modulus;
+        while (exponent > 0) {
+            if ((exponent & 1) != 0) {
+                result = result * factor % modulus;
+            }
+            factor = factor * factor % modulus;
+            exponent >>>= 1;
+        }
+        return (int) result;
+    }
+
+    private static void checkModularPower() {
+        var random = new java.util.Random(2222);
+        for (int trial = 0; trial < 1000; trial++) {
+            int base = random.nextInt();
+            int exponent = random.nextInt(Integer.MAX_VALUE);
+            int modulus = 1 + random.nextInt(Integer.MAX_VALUE);
+            int expected = java.math.BigInteger.valueOf(base).modPow(
+                    java.math.BigInteger.valueOf(exponent),
+                    java.math.BigInteger.valueOf(modulus)).intValueExact();
+            if (modularPower(base, exponent, modulus) != expected) {
+                throw new AssertionError("Modular power differs from BigInteger");
+            }
+        }
+        if (modularPower(0, 0, 1) != 0 || modularPower(Integer.MIN_VALUE, 0, 7) != 1
+                || modularPower(-2, 3, 5) != 2) {
+            throw new AssertionError("Modular power failed a boundary case");
+        }
+        for (int[] invalid : new int[][] {{2, -1, 5}, {2, 3, 0}, {2, 3, -5}}) {
+            try {
+                modularPower(invalid[0], invalid[1], invalid[2]);
+                throw new AssertionError("Invalid modular power arguments accepted");
+            } catch (IllegalArgumentException expected) {
+                // Invalid arguments have no supported result.
+            }
+        }
+        System.out.println("1,006 modular power checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkModularPower();
         checkInverses();
         check(0, 0, 0);
         check(0, -42, 42);
