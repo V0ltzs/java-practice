@@ -125,7 +125,65 @@ public final class PrefixSums {
         System.out.println("504 maximum range sum checks passed.");
     }
 
+    /** Returns sums of all windows of the given positive width in O(n) time. */
+    public static long[] windowSums(int[] values, int width) {
+        Objects.requireNonNull(values, "values");
+        if (width <= 0 || width > values.length) {
+            throw new IllegalArgumentException("Width must be between one and the array length");
+        }
+        long[] sums = new long[values.length - width + 1];
+        long sum = 0;
+        for (int i = 0; i < values.length; i++) {
+            sum += values[i];
+            if (i >= width) {
+                sum -= values[i - width];
+            }
+            if (i >= width - 1) {
+                sums[i - width + 1] = sum;
+            }
+        }
+        return sums;
+    }
+
+    private static void checkWindowSums() {
+        Random random = new Random(2323);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(1 + random.nextInt(30)).toArray();
+            int width = 1 + random.nextInt(values.length);
+            int[] snapshot = values.clone();
+            long[] actual = windowSums(values, width);
+            if (actual.length != values.length - width + 1) {
+                throw new AssertionError("Wrong window count");
+            }
+            for (int start = 0; start < actual.length; start++) {
+                long expected = 0;
+                for (int i = start; i < start + width; i++) {
+                    expected += values[i];
+                }
+                if (actual[start] != expected) {
+                    throw new AssertionError("Window sum differs from direct summation");
+                }
+            }
+            if (!java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Window sums changed the input");
+            }
+        }
+        if (windowSums(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE}, 2)[0] != 4_294_967_294L) {
+            throw new AssertionError("Window sum overflow");
+        }
+        for (int width : new int[] {-1, 0, 4}) {
+            try {
+                windowSums(new int[] {1, 2, 3}, width);
+                throw new AssertionError("Invalid width accepted");
+            } catch (IllegalArgumentException expected) {
+                // Invalid window width.
+            }
+        }
+        System.out.println("504 sliding window sum checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkWindowSums();
         checkMaxRangeSum();
         var rangeRandom = new java.util.Random(1717);
         for (int trial = 0; trial < 500; trial++) {
