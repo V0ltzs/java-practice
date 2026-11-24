@@ -118,7 +118,55 @@ public final class MergeSorted {
         }
     }
 
+    /** Returns distinct left values absent from right, given ascending inputs. */
+    public static int[] difference(int[] left, int[] right) {
+        int[] result = new int[left.length];
+        int size = 0;
+        int j = 0;
+        for (int i = 0; i < left.length; i++) {
+            if (i > 0 && left[i] == left[i - 1]) {
+                continue;
+            }
+            while (j < right.length && right[j] < left[i]) {
+                j++;
+            }
+            if (j == right.length || right[j] != left[i]) {
+                result[size++] = left[i];
+            }
+        }
+        return Arrays.copyOf(result, size);
+    }
+
+    private static void checkDifference(int[] left, int[] right) {
+        int[] originalLeft = left.clone();
+        int[] originalRight = right.clone();
+        var expected = new java.util.TreeSet<Integer>();
+        for (int value : left) {
+            expected.add(value);
+        }
+        for (int value : right) {
+            expected.remove(value);
+        }
+        int[] actual = difference(left, right);
+        if (!Arrays.equals(actual, expected.stream().mapToInt(Integer::intValue).toArray())
+                || actual == left || actual == right
+                || !Arrays.equals(left, originalLeft) || !Arrays.equals(right, originalRight)) {
+            throw new AssertionError("Sorted difference violated set semantics or input preservation");
+        }
+    }
+
     public static void main(String[] args) {
+        checkDifference(new int[0], new int[0]);
+        checkDifference(new int[] {Integer.MIN_VALUE, 0, 0, Integer.MAX_VALUE}, new int[] {0});
+        checkDifference(new int[] {1, 1, 2}, new int[0]);
+        int[] same = {1, 1, 2};
+        checkDifference(same, same);
+        Random differenceRandom = new Random(2424);
+        for (int trial = 0; trial < 500; trial++) {
+            checkDifference(differenceRandom.ints(differenceRandom.nextInt(40), -10, 11).sorted().toArray(),
+                    differenceRandom.ints(differenceRandom.nextInt(40), -10, 11).sorted().toArray());
+        }
+        System.out.println("504 sorted set difference checks passed.");
         checkUnion(new int[0], new int[0]);
         checkUnion(new int[] {Integer.MIN_VALUE, 0, 0}, new int[] {0, Integer.MAX_VALUE});
         checkUnion(new int[] {1, 1}, new int[0]);
