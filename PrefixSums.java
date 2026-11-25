@@ -182,7 +182,60 @@ public final class PrefixSums {
         System.out.println("504 sliding window sum checks passed.");
     }
 
+    /** Returns the first equilibrium index, where sums on either side are equal, or -1. */
+    public static int equilibriumIndex(int[] values) {
+        Objects.requireNonNull(values, "values");
+        long right = 0;
+        for (int value : values) {
+            right += value;
+        }
+        long left = 0;
+        for (int i = 0; i < values.length; i++) {
+            right -= values[i];
+            if (left == right) {
+                return i;
+            }
+            left += values[i];
+        }
+        return -1;
+    }
+
+    private static void checkEquilibriumIndex() {
+        Random random = new Random(2525);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(30), -4, 5).toArray();
+            int[] snapshot = values.clone();
+            int expected = -1;
+            for (int pivot = 0; pivot < values.length; pivot++) {
+                long left = 0;
+                long right = 0;
+                for (int i = 0; i < pivot; i++) {
+                    left += values[i];
+                }
+                for (int i = pivot + 1; i < values.length; i++) {
+                    right += values[i];
+                }
+                if (left == right) {
+                    expected = pivot;
+                    break;
+                }
+            }
+            if (equilibriumIndex(values) != expected || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Equilibrium index differs from exhaustive search");
+            }
+        }
+        if (equilibriumIndex(new int[] {0, 0, 0}) != 0
+                || equilibriumIndex(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE, 0,
+                        Integer.MAX_VALUE, Integer.MAX_VALUE}) != 2
+                || equilibriumIndex(new int[0]) != -1
+                || equilibriumIndex(new int[] {7}) != 0) {
+            throw new AssertionError("Equilibrium index failed a boundary case");
+        }
+        System.out.println("504 equilibrium index checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkEquilibriumIndex();
         checkWindowSums();
         checkMaxRangeSum();
         var rangeRandom = new java.util.Random(1717);
