@@ -143,7 +143,47 @@ public final class Gcd {
         System.out.println("1,006 modular power checks passed.");
     }
 
+    /** Tests primality of any signed int using trial division through its square root. */
+    public static boolean isPrime(int value) {
+        if (value < 2) {
+            return false;
+        }
+        if (value % 2 == 0) {
+            return value == 2;
+        }
+        for (int divisor = 3; divisor <= value / divisor; divisor += 2) {
+            if (value % divisor == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void checkPrimes() {
+        boolean[] composite = new boolean[10_001];
+        composite[0] = true;
+        composite[1] = true;
+        for (int prime = 2; prime * prime < composite.length; prime++) {
+            if (!composite[prime]) {
+                for (int multiple = prime * prime; multiple < composite.length; multiple += prime) {
+                    composite[multiple] = true;
+                }
+            }
+        }
+        for (int value = 0; value < composite.length; value++) {
+            if (isPrime(value) == composite[value]) {
+                throw new AssertionError("Primality differs from sieve for " + value);
+            }
+        }
+        if (isPrime(Integer.MIN_VALUE) || isPrime(-1) || !isPrime(Integer.MAX_VALUE)
+                || isPrime(2_147_395_600) || isPrime(561)) {
+            throw new AssertionError("Primality failed a boundary or composite case");
+        }
+        System.out.println("10,006 primality checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkPrimes();
         checkModularPower();
         checkInverses();
         check(0, 0, 0);
