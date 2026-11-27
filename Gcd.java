@@ -182,7 +182,62 @@ public final class Gcd {
         System.out.println("10,006 primality checks passed.");
     }
 
+    /** Returns prime factors in ascending order, including repeats. Requires value >= 1. */
+    public static int[] primeFactors(int value) {
+        if (value < 1) {
+            throw new IllegalArgumentException("Value must be positive");
+        }
+        var factors = new java.util.ArrayList<Integer>();
+        for (int divisor = 2; divisor <= value / divisor; divisor++) {
+            while (value % divisor == 0) {
+                factors.add(divisor);
+                value /= divisor;
+            }
+        }
+        if (value > 1) {
+            factors.add(value);
+        }
+        return factors.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static void checkPrimeFactors() {
+        int[][] examples = {{1}, {12, 2, 2, 3}, {97, 97},
+                {Integer.MAX_VALUE, Integer.MAX_VALUE}};
+        for (int[] example : examples) {
+            if (!java.util.Arrays.equals(primeFactors(example[0]),
+                    java.util.Arrays.copyOfRange(example, 1, example.length))) {
+                throw new AssertionError("Incorrect prime factors");
+            }
+        }
+        var random = new java.util.Random(2727);
+        for (int trial = 0; trial < 500; trial++) {
+            int value = 1 + random.nextInt(Integer.MAX_VALUE);
+            long product = 1;
+            int previous = 1;
+            for (int factor : primeFactors(value)) {
+                if (factor < previous || !java.math.BigInteger.valueOf(factor).isProbablePrime(50)) {
+                    throw new AssertionError("Factors must be ordered primes");
+                }
+                product *= factor;
+                previous = factor;
+            }
+            if (product != value) {
+                throw new AssertionError("Factors do not reconstruct input");
+            }
+        }
+        for (int invalid : new int[] {0, -1, Integer.MIN_VALUE}) {
+            try {
+                primeFactors(invalid);
+                throw new AssertionError("Nonpositive input accepted");
+            } catch (IllegalArgumentException expected) {
+                // Factorization requires a positive integer.
+            }
+        }
+        System.out.println("507 prime factorization checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkPrimeFactors();
         checkPrimes();
         checkModularPower();
         checkInverses();
