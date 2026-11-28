@@ -236,7 +236,49 @@ public final class Gcd {
         System.out.println("507 prime factorization checks passed.");
     }
 
+    /** Counts positive integers up to value that are coprime to it. Requires value >= 1. */
+    public static int totient(int value) {
+        int result = value;
+        int previous = 0;
+        for (int prime : primeFactors(value)) {
+            if (prime != previous) {
+                result -= result / prime;
+                previous = prime;
+            }
+        }
+        return result;
+    }
+
+    private static void checkTotient() {
+        for (int value = 1; value <= 500; value++) {
+            int expected = 0;
+            for (int candidate = 1; candidate <= value; candidate++) {
+                if (java.math.BigInteger.valueOf(value).gcd(
+                        java.math.BigInteger.valueOf(candidate)).intValue() == 1) {
+                    expected++;
+                }
+            }
+            if (totient(value) != expected) {
+                throw new AssertionError("Totient differs from direct coprime counting");
+            }
+        }
+        if (totient(Integer.MAX_VALUE) != Integer.MAX_VALUE - 1
+                || totient(1_073_741_824) != 536_870_912) {
+            throw new AssertionError("Totient failed a large prime or prime power");
+        }
+        for (int invalid : new int[] {0, -1, Integer.MIN_VALUE}) {
+            try {
+                totient(invalid);
+                throw new AssertionError("Nonpositive totient input accepted");
+            } catch (IllegalArgumentException expected) {
+                // Totient requires a positive integer.
+            }
+        }
+        System.out.println("505 totient checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkTotient();
         checkPrimeFactors();
         checkPrimes();
         checkModularPower();
