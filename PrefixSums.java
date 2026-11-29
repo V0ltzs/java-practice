@@ -234,7 +234,62 @@ public final class PrefixSums {
         System.out.println("504 equilibrium index checks passed.");
     }
 
+    /** Counts nonempty contiguous ranges whose sums are divisible by a positive divisor. */
+    public static long countDivisibleRanges(int[] values, int divisor) {
+        Objects.requireNonNull(values, "values");
+        if (divisor <= 0) {
+            throw new IllegalArgumentException("Divisor must be positive");
+        }
+        var frequencies = new java.util.HashMap<Integer, Long>();
+        frequencies.put(0, 1L);
+        long count = 0;
+        long remainder = 0;
+        for (int value : values) {
+            remainder = Math.floorMod(remainder + value, divisor);
+            int key = (int) remainder;
+            count += frequencies.getOrDefault(key, 0L);
+            frequencies.merge(key, 1L, Long::sum);
+        }
+        return count;
+    }
+
+    private static void checkDivisibleRanges() {
+        Random random = new Random(2929);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(30)).toArray();
+            int divisor = 1 + random.nextInt(20);
+            long expected = 0;
+            for (int start = 0; start < values.length; start++) {
+                long sum = 0;
+                for (int end = start; end < values.length; end++) {
+                    sum += values[end];
+                    if (sum % divisor == 0) {
+                        expected++;
+                    }
+                }
+            }
+            if (countDivisibleRanges(values, divisor) != expected) {
+                throw new AssertionError("Divisible range count differs from exhaustive search");
+            }
+        }
+        if (countDivisibleRanges(new int[100_000], Integer.MAX_VALUE) != 5_000_050_000L
+                || countDivisibleRanges(new int[] {-1, 5}, 5) != 1
+                || countDivisibleRanges(new int[0], 1) != 0) {
+            throw new AssertionError("Divisible ranges failed a boundary case");
+        }
+        for (int invalid : new int[] {0, -1}) {
+            try {
+                countDivisibleRanges(new int[0], invalid);
+                throw new AssertionError("Nonpositive divisor accepted");
+            } catch (IllegalArgumentException expected) {
+                // Divisor must be positive.
+            }
+        }
+        System.out.println("505 divisible range count checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkDivisibleRanges();
         checkEquilibriumIndex();
         checkWindowSums();
         checkMaxRangeSum();
