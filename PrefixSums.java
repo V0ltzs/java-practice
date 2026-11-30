@@ -288,7 +288,49 @@ public final class PrefixSums {
         System.out.println("505 divisible range count checks passed.");
     }
 
+    /** Returns the length of the longest contiguous range with no repeated values. */
+    public static int longestDistinctRange(int[] values) {
+        Objects.requireNonNull(values, "values");
+        var lastSeen = new java.util.HashMap<Integer, Integer>();
+        int start = 0;
+        int longest = 0;
+        for (int end = 0; end < values.length; end++) {
+            Integer previous = lastSeen.put(values[end], end);
+            if (previous != null) {
+                start = Math.max(start, previous + 1);
+            }
+            longest = Math.max(longest, end - start + 1);
+        }
+        return longest;
+    }
+
+    private static void checkDistinctRanges() {
+        Random random = new Random(3030);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(40), -5, 6).toArray();
+            int[] snapshot = values.clone();
+            int expected = 0;
+            for (int start = 0; start < values.length; start++) {
+                var seen = new java.util.HashSet<Integer>();
+                for (int end = start; end < values.length && seen.add(values[end]); end++) {
+                    expected = Math.max(expected, end - start + 1);
+                }
+            }
+            if (longestDistinctRange(values) != expected || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Distinct range differs from exhaustive search");
+            }
+        }
+        if (longestDistinctRange(new int[0]) != 0
+                || longestDistinctRange(new int[] {1, 2, 2, 3, 1, 4}) != 4
+                || longestDistinctRange(new int[] {7, 7, 7}) != 1
+                || longestDistinctRange(new int[] {Integer.MIN_VALUE, 0, Integer.MAX_VALUE}) != 3) {
+            throw new AssertionError("Distinct range failed a boundary case");
+        }
+        System.out.println("504 longest distinct range checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkDistinctRanges();
         checkDivisibleRanges();
         checkEquilibriumIndex();
         checkWindowSums();
