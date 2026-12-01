@@ -329,7 +329,58 @@ public final class PrefixSums {
         System.out.println("504 longest distinct range checks passed.");
     }
 
+    /** Returns exact products of all elements except each position, without division. */
+    public static java.math.BigInteger[] productsExceptSelf(int[] values) {
+        Objects.requireNonNull(values, "values");
+        var result = new java.math.BigInteger[values.length];
+        var product = java.math.BigInteger.ONE;
+        for (int i = 0; i < values.length; i++) {
+            result[i] = product;
+            product = product.multiply(java.math.BigInteger.valueOf(values[i]));
+        }
+        product = java.math.BigInteger.ONE;
+        for (int i = values.length - 1; i >= 0; i--) {
+            result[i] = result[i].multiply(product);
+            product = product.multiply(java.math.BigInteger.valueOf(values[i]));
+        }
+        return result;
+    }
+
+    private static void checkProductsExceptSelf() {
+        Random random = new Random(1201);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(20), -4, 5).toArray();
+            int[] snapshot = values.clone();
+            var actual = productsExceptSelf(values);
+            if (actual.length != values.length) {
+                throw new AssertionError("Wrong product count");
+            }
+            for (int i = 0; i < values.length; i++) {
+                var expected = java.math.BigInteger.ONE;
+                for (int j = 0; j < values.length; j++) {
+                    if (i != j) {
+                        expected = expected.multiply(java.math.BigInteger.valueOf(values[j]));
+                    }
+                }
+                if (!actual[i].equals(expected)) {
+                    throw new AssertionError("Product differs from direct multiplication");
+                }
+            }
+            if (!java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Products changed the input");
+            }
+        }
+        var large = productsExceptSelf(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE,
+                Integer.MAX_VALUE, Integer.MAX_VALUE});
+        if (!large[0].equals(java.math.BigInteger.valueOf(Integer.MAX_VALUE).pow(3))
+                || !productsExceptSelf(new int[] {0})[0].equals(java.math.BigInteger.ONE)) {
+            throw new AssertionError("Product failed an arbitrary precision or singleton case");
+        }
+        System.out.println("502 products-except-self checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkProductsExceptSelf();
         checkDistinctRanges();
         checkDivisibleRanges();
         checkEquilibriumIndex();
