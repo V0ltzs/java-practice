@@ -155,7 +155,51 @@ public final class MergeSorted {
         }
     }
 
+    /** Returns whether distinct positions in an ascending array sum to target. */
+    public static boolean hasPairSum(int[] values, long target) {
+        int left = 0;
+        int right = values.length - 1;
+        while (left < right) {
+            long sum = (long) values[left] + values[right];
+            if (sum == target) {
+                return true;
+            }
+            if (sum < target) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+        return false;
+    }
+
+    private static void checkPairSums() {
+        Random random = new Random(1202);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(30), -20, 21).sorted().toArray();
+            long target = random.nextInt(101) - 50;
+            boolean expected = false;
+            for (int i = 0; i < values.length; i++) {
+                for (int j = i + 1; j < values.length; j++) {
+                    expected |= (long) values[i] + values[j] == target;
+                }
+            }
+            int[] snapshot = values.clone();
+            if (hasPairSum(values, target) != expected || !Arrays.equals(values, snapshot)) {
+                throw new AssertionError("Pair sum differs from exhaustive search");
+            }
+        }
+        if (hasPairSum(new int[] {2}, 4) || !hasPairSum(new int[] {2, 2}, 4)
+                || !hasPairSum(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE}, 4_294_967_294L)
+                || hasPairSum(new int[] {Integer.MIN_VALUE, Integer.MIN_VALUE}, 0)
+                || hasPairSum(new int[] {-1, 1}, Long.MAX_VALUE)) {
+            throw new AssertionError("Pair sum failed a distinct-position or overflow check");
+        }
+        System.out.println("505 sorted pair sum checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkPairSums();
         checkDifference(new int[0], new int[0]);
         checkDifference(new int[] {Integer.MIN_VALUE, 0, 0, Integer.MAX_VALUE}, new int[] {0});
         checkDifference(new int[] {1, 1, 2}, new int[0]);
