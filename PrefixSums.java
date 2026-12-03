@@ -379,7 +379,67 @@ public final class PrefixSums {
         System.out.println("502 products-except-self checks passed.");
     }
 
+    /** Returns trapped rainwater for nonnegative bar heights in O(n) time and O(1) space. */
+    public static long trappedWater(int[] heights) {
+        Objects.requireNonNull(heights, "heights");
+        for (int height : heights) {
+            if (height < 0) {
+                throw new IllegalArgumentException("Heights must be nonnegative");
+            }
+        }
+        int left = 0;
+        int right = heights.length - 1;
+        int leftMax = 0;
+        int rightMax = 0;
+        long water = 0;
+        while (left <= right) {
+            if (leftMax <= rightMax) {
+                leftMax = Math.max(leftMax, heights[left]);
+                water += leftMax - heights[left++];
+            } else {
+                rightMax = Math.max(rightMax, heights[right]);
+                water += rightMax - heights[right--];
+            }
+        }
+        return water;
+    }
+
+    private static void checkTrappedWater() {
+        Random random = new Random(1203);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] heights = random.ints(random.nextInt(30), 0, 20).toArray();
+            int[] snapshot = heights.clone();
+            long expected = 0;
+            for (int i = 0; i < heights.length; i++) {
+                int leftMax = 0;
+                int rightMax = 0;
+                for (int j = 0; j <= i; j++) {
+                    leftMax = Math.max(leftMax, heights[j]);
+                }
+                for (int j = i; j < heights.length; j++) {
+                    rightMax = Math.max(rightMax, heights[j]);
+                }
+                expected += Math.min(leftMax, rightMax) - heights[i];
+            }
+            if (trappedWater(heights) != expected || !java.util.Arrays.equals(snapshot, heights)) {
+                throw new AssertionError("Trapped water differs from exhaustive boundary search");
+            }
+        }
+        if (trappedWater(new int[] {Integer.MAX_VALUE, 0, 0, Integer.MAX_VALUE}) != 4_294_967_294L
+                || trappedWater(new int[0]) != 0) {
+            throw new AssertionError("Trapped water failed a boundary case");
+        }
+        try {
+            trappedWater(new int[] {1, -1, 2});
+            throw new AssertionError("Negative height accepted");
+        } catch (IllegalArgumentException expected) {
+            // Heights cannot be negative.
+        }
+        System.out.println("503 trapped water checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkTrappedWater();
         checkProductsExceptSelf();
         checkDistinctRanges();
         checkDivisibleRanges();
