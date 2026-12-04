@@ -438,7 +438,58 @@ public final class PrefixSums {
         System.out.println("503 trapped water checks passed.");
     }
 
+    /** Returns the next strictly greater value's index for each position, or -1. */
+    public static int[] nextGreaterIndices(int[] values) {
+        Objects.requireNonNull(values, "values");
+        int[] result = new int[values.length];
+        java.util.Arrays.fill(result, -1);
+        int[] stack = new int[values.length];
+        int size = 0;
+        for (int i = 0; i < values.length; i++) {
+            while (size > 0 && values[stack[size - 1]] < values[i]) {
+                result[stack[--size]] = i;
+            }
+            stack[size++] = i;
+        }
+        return result;
+    }
+
+    private static void checkNextGreaterIndices() {
+        Random random = new Random(1204);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(40), -5, 6).toArray();
+            int[] snapshot = values.clone();
+            int[] actual = nextGreaterIndices(values);
+            if (actual.length != values.length) {
+                throw new AssertionError("Wrong next-greater result length");
+            }
+            for (int i = 0; i < values.length; i++) {
+                int expected = -1;
+                for (int j = i + 1; j < values.length; j++) {
+                    if (values[j] > values[i]) {
+                        expected = j;
+                        break;
+                    }
+                }
+                if (actual[i] != expected) {
+                    throw new AssertionError("Next greater index differs from direct search");
+                }
+            }
+            if (!java.util.Arrays.equals(values, snapshot)) {
+                throw new AssertionError("Next greater search changed the input");
+            }
+        }
+        if (!java.util.Arrays.equals(nextGreaterIndices(new int[] {2, 2, 3}), new int[] {2, 2, -1})
+                || !java.util.Arrays.equals(nextGreaterIndices(
+                        new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE}), new int[] {1, -1})
+                || nextGreaterIndices(new int[0]).length != 0) {
+            throw new AssertionError("Next greater search failed a boundary case");
+        }
+        System.out.println("503 next greater index checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkNextGreaterIndices();
         checkTrappedWater();
         checkProductsExceptSelf();
         checkDistinctRanges();
