@@ -488,7 +488,69 @@ public final class PrefixSums {
         System.out.println("503 next greater index checks passed.");
     }
 
+    /** Returns each fixed-width window's maximum in O(n) time using a deque. */
+    public static int[] windowMaxima(int[] values, int width) {
+        Objects.requireNonNull(values, "values");
+        if (width <= 0 || width > values.length) {
+            throw new IllegalArgumentException("Width must be between one and the array length");
+        }
+        int[] result = new int[values.length - width + 1];
+        var deque = new java.util.ArrayDeque<Integer>();
+        for (int i = 0; i < values.length; i++) {
+            while (!deque.isEmpty() && deque.peekFirst() <= i - width) {
+                deque.removeFirst();
+            }
+            while (!deque.isEmpty() && values[deque.peekLast()] <= values[i]) {
+                deque.removeLast();
+            }
+            deque.addLast(i);
+            if (i >= width - 1) {
+                result[i - width + 1] = values[deque.peekFirst()];
+            }
+        }
+        return result;
+    }
+
+    private static void checkWindowMaxima() {
+        Random random = new Random(1205);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(1 + random.nextInt(40), -10, 11).toArray();
+            int width = 1 + random.nextInt(values.length);
+            int[] snapshot = values.clone();
+            int[] actual = windowMaxima(values, width);
+            if (actual.length != values.length - width + 1) {
+                throw new AssertionError("Wrong maximum window count");
+            }
+            for (int start = 0; start < actual.length; start++) {
+                int expected = Integer.MIN_VALUE;
+                for (int i = start; i < start + width; i++) {
+                    expected = Math.max(expected, values[i]);
+                }
+                if (actual[start] != expected) {
+                    throw new AssertionError("Window maximum differs from direct search");
+                }
+            }
+            if (!java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Window maxima changed the input");
+            }
+        }
+        if (!java.util.Arrays.equals(windowMaxima(new int[] {Integer.MAX_VALUE,
+                Integer.MIN_VALUE, 0}, 2), new int[] {Integer.MAX_VALUE, 0})) {
+            throw new AssertionError("Window maxima failed integer boundaries");
+        }
+        for (int width : new int[] {-1, 0, 4}) {
+            try {
+                windowMaxima(new int[] {1, 2, 3}, width);
+                throw new AssertionError("Invalid width accepted");
+            } catch (IllegalArgumentException expected) {
+                // Invalid window width.
+            }
+        }
+        System.out.println("504 sliding window maximum checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkWindowMaxima();
         checkNextGreaterIndices();
         checkTrappedWater();
         checkProductsExceptSelf();
