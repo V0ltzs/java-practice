@@ -549,7 +549,65 @@ public final class PrefixSums {
         System.out.println("504 sliding window maximum checks passed.");
     }
 
+    /** Returns the largest rectangle area in a histogram of nonnegative heights. */
+    public static long largestHistogramRectangle(int[] heights) {
+        Objects.requireNonNull(heights, "heights");
+        for (int height : heights) {
+            if (height < 0) {
+                throw new IllegalArgumentException("Heights must be nonnegative");
+            }
+        }
+        int[] stack = new int[heights.length];
+        int size = 0;
+        long largest = 0;
+        for (int i = 0; i <= heights.length; i++) {
+            int height = i == heights.length ? 0 : heights[i];
+            while (size > 0 && heights[stack[size - 1]] > height) {
+                int popped = stack[--size];
+                int start = size == 0 ? 0 : stack[size - 1] + 1;
+                largest = Math.max(largest, (long) heights[popped] * (i - start));
+            }
+            if (i < heights.length) {
+                stack[size++] = i;
+            }
+        }
+        return largest;
+    }
+
+    private static void checkHistogramRectangles() {
+        Random random = new Random(1206);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] heights = random.ints(random.nextInt(35), 0, 20).toArray();
+            int[] snapshot = heights.clone();
+            long expected = 0;
+            for (int start = 0; start < heights.length; start++) {
+                int minimum = Integer.MAX_VALUE;
+                for (int end = start; end < heights.length; end++) {
+                    minimum = Math.min(minimum, heights[end]);
+                    expected = Math.max(expected, (long) minimum * (end - start + 1));
+                }
+            }
+            if (largestHistogramRectangle(heights) != expected
+                    || !java.util.Arrays.equals(snapshot, heights)) {
+                throw new AssertionError("Histogram area differs from exhaustive range search");
+            }
+        }
+        if (largestHistogramRectangle(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE}) != 4_294_967_294L
+                || largestHistogramRectangle(new int[0]) != 0
+                || largestHistogramRectangle(new int[] {2, 1, 5, 6, 2, 3}) != 10) {
+            throw new AssertionError("Histogram area failed a boundary case");
+        }
+        try {
+            largestHistogramRectangle(new int[] {1, -1});
+            throw new AssertionError("Negative height accepted");
+        } catch (IllegalArgumentException expected) {
+            // Heights cannot be negative.
+        }
+        System.out.println("504 histogram rectangle checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkHistogramRectangles();
         checkWindowMaxima();
         checkNextGreaterIndices();
         checkTrappedWater();
