@@ -606,7 +606,62 @@ public final class PrefixSums {
         System.out.println("504 histogram rectangle checks passed.");
     }
 
+    /** Length of the longest strictly increasing subsequence in O(n log n) time. */
+    public static int increasingSubsequenceLength(int[] values) {
+        Objects.requireNonNull(values, "values");
+        int[] tails = new int[values.length];
+        int size = 0;
+        for (int value : values) {
+            int low = 0;
+            int high = size;
+            while (low < high) {
+                int mid = low + (high - low) / 2;
+                if (tails[mid] < value) {
+                    low = mid + 1;
+                } else {
+                    high = mid;
+                }
+            }
+            tails[low] = value;
+            if (low == size) {
+                size++;
+            }
+        }
+        return size;
+    }
+
+    private static void checkIncreasingSubsequences() {
+        Random random = new Random(1207);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(35), -10, 11).toArray();
+            int[] snapshot = values.clone();
+            int[] lengths = new int[values.length];
+            int expected = 0;
+            for (int i = 0; i < values.length; i++) {
+                lengths[i] = 1;
+                for (int j = 0; j < i; j++) {
+                    if (values[j] < values[i]) {
+                        lengths[i] = Math.max(lengths[i], lengths[j] + 1);
+                    }
+                }
+                expected = Math.max(expected, lengths[i]);
+            }
+            if (increasingSubsequenceLength(values) != expected
+                    || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Increasing subsequence differs from quadratic dynamic programming");
+            }
+        }
+        if (increasingSubsequenceLength(new int[] {2, 2, 2}) != 1
+                || increasingSubsequenceLength(new int[] {Integer.MIN_VALUE, 0, Integer.MAX_VALUE}) != 3
+                || increasingSubsequenceLength(new int[0]) != 0
+                || increasingSubsequenceLength(new int[] {5, 4, 3, 2, 1}) != 1) {
+            throw new AssertionError("Increasing subsequence failed a boundary case");
+        }
+        System.out.println("504 increasing subsequence checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkIncreasingSubsequences();
         checkHistogramRectangles();
         checkWindowMaxima();
         checkNextGreaterIndices();
