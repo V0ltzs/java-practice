@@ -660,7 +660,58 @@ public final class PrefixSums {
         System.out.println("504 increasing subsequence checks passed.");
     }
 
+    /** Returns the majority value (more than half the entries), or an empty optional. */
+    public static java.util.OptionalInt majorityValue(int[] values) {
+        Objects.requireNonNull(values, "values");
+        int candidate = 0;
+        int balance = 0;
+        for (int value : values) {
+            if (balance == 0) {
+                candidate = value;
+            }
+            balance += value == candidate ? 1 : -1;
+        }
+        int count = 0;
+        for (int value : values) {
+            if (value == candidate) {
+                count++;
+            }
+        }
+        return count > values.length / 2
+                ? java.util.OptionalInt.of(candidate) : java.util.OptionalInt.empty();
+    }
+
+    private static void checkMajorityValues() {
+        Random random = new Random(1208);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(40), -2, 3).toArray();
+            int[] snapshot = values.clone();
+            var counts = new java.util.HashMap<Integer, Integer>();
+            for (int value : values) {
+                counts.merge(value, 1, Integer::sum);
+            }
+            var expected = java.util.OptionalInt.empty();
+            for (var entry : counts.entrySet()) {
+                if (entry.getValue() > values.length / 2) {
+                    expected = java.util.OptionalInt.of(entry.getKey());
+                }
+            }
+            if (!majorityValue(values).equals(expected) || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Majority differs from frequency counting");
+            }
+        }
+        if (majorityValue(new int[0]).isPresent()
+                || majorityValue(new int[] {1, 1, 2, 2}).isPresent()
+                || majorityValue(new int[] {Integer.MIN_VALUE}).orElseThrow() != Integer.MIN_VALUE
+                || majorityValue(new int[] {Integer.MAX_VALUE, 0, Integer.MAX_VALUE}).orElseThrow()
+                        != Integer.MAX_VALUE) {
+            throw new AssertionError("Majority failed an empty, tie, or boundary case");
+        }
+        System.out.println("504 majority value checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkMajorityValues();
         checkIncreasingSubsequences();
         checkHistogramRectangles();
         checkWindowMaxima();
