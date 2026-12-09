@@ -710,7 +710,46 @@ public final class PrefixSums {
         System.out.println("504 majority value checks passed.");
     }
 
+    /** Returns the smallest positive integer absent from the input, preserving its contents. */
+    public static int firstMissingPositive(int[] values) {
+        Objects.requireNonNull(values, "values");
+        var present = new java.util.BitSet();
+        for (int value : values) {
+            if (value > 0 && value <= values.length) {
+                present.set(value - 1);
+            }
+        }
+        return Math.addExact(present.nextClearBit(0), 1);
+    }
+
+    private static void checkMissingPositives() {
+        Random random = new Random(1209);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(40), -10, 41).toArray();
+            int[] snapshot = values.clone();
+            var present = new java.util.HashSet<Integer>();
+            for (int value : values) {
+                present.add(value);
+            }
+            int expected = 1;
+            while (present.contains(expected)) {
+                expected++;
+            }
+            if (firstMissingPositive(values) != expected || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Missing positive differs from set membership search");
+            }
+        }
+        if (firstMissingPositive(new int[0]) != 1
+                || firstMissingPositive(new int[] {1, 2, 3}) != 4
+                || firstMissingPositive(new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE, 1, 1}) != 2
+                || firstMissingPositive(new int[] {3, 4, -1, 1}) != 2) {
+            throw new AssertionError("Missing positive failed a boundary case");
+        }
+        System.out.println("504 first missing positive checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkMissingPositives();
         checkMajorityValues();
         checkIncreasingSubsequences();
         checkHistogramRectangles();
