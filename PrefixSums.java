@@ -748,7 +748,72 @@ public final class PrefixSums {
         System.out.println("504 first missing positive checks passed.");
     }
 
+    /** Counts inversions (i < j and values[i] > values[j]) without changing the input. */
+    public static long inversionCount(int[] values) {
+        Objects.requireNonNull(values, "values");
+        int[] copy = values.clone();
+        return countInversions(copy, new int[copy.length], 0, copy.length);
+    }
+
+    private static long countInversions(int[] values, int[] buffer, int start, int end) {
+        if (end - start < 2) {
+            return 0;
+        }
+        int mid = start + (end - start) / 2;
+        long count = countInversions(values, buffer, start, mid)
+                + countInversions(values, buffer, mid, end);
+        int left = start;
+        int right = mid;
+        int out = start;
+        while (left < mid && right < end) {
+            if (values[left] <= values[right]) {
+                buffer[out++] = values[left++];
+            } else {
+                buffer[out++] = values[right++];
+                count += mid - left;
+            }
+        }
+        while (left < mid) {
+            buffer[out++] = values[left++];
+        }
+        while (right < end) {
+            buffer[out++] = values[right++];
+        }
+        System.arraycopy(buffer, start, values, start, end - start);
+        return count;
+    }
+
+    private static void checkInversions() {
+        Random random = new Random(1210);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(40), -5, 6).toArray();
+            int[] snapshot = values.clone();
+            long expected = 0;
+            for (int i = 0; i < values.length; i++) {
+                for (int j = i + 1; j < values.length; j++) {
+                    if (values[i] > values[j]) {
+                        expected++;
+                    }
+                }
+            }
+            if (inversionCount(values) != expected || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Inversion count differs from pair enumeration");
+            }
+        }
+        int[] descending = new int[100_000];
+        for (int i = 0; i < descending.length; i++) {
+            descending[i] = descending.length - i;
+        }
+        if (inversionCount(descending) != 4_999_950_000L
+                || inversionCount(new int[] {2, 2, 2}) != 0
+                || inversionCount(new int[] {Integer.MAX_VALUE, Integer.MIN_VALUE}) != 1) {
+            throw new AssertionError("Inversion count failed a duplicate or overflow case");
+        }
+        System.out.println("503 inversion count checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkInversions();
         checkMissingPositives();
         checkMajorityValues();
         checkIncreasingSubsequences();
