@@ -812,7 +812,65 @@ public final class PrefixSums {
         System.out.println("503 inversion count checks passed.");
     }
 
+    /** Returns the longest run of consecutive integer values, ignoring duplicates. */
+    public static int longestConsecutiveRun(int[] values) {
+        Objects.requireNonNull(values, "values");
+        var remaining = new java.util.HashSet<Integer>();
+        for (int value : values) {
+            remaining.add(value);
+        }
+        int longest = 0;
+        for (int value : values) {
+            if (!remaining.remove(value)) {
+                continue;
+            }
+            int length = 1;
+            int lower = value;
+            while (lower != Integer.MIN_VALUE && remaining.remove(lower - 1)) {
+                lower--;
+                length++;
+            }
+            int upper = value;
+            while (upper != Integer.MAX_VALUE && remaining.remove(upper + 1)) {
+                upper++;
+                length++;
+            }
+            longest = Math.max(longest, length);
+        }
+        return longest;
+    }
+
+    private static void checkConsecutiveRuns() {
+        Random random = new Random(1211);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(40), -15, 16).toArray();
+            int[] sorted = values.clone();
+            java.util.Arrays.sort(sorted);
+            int expected = 0;
+            int length = 0;
+            for (int i = 0; i < sorted.length; i++) {
+                if (i > 0 && sorted[i] == sorted[i - 1]) {
+                    continue;
+                }
+                length = i > 0 && (long) sorted[i] - sorted[i - 1] == 1 ? length + 1 : 1;
+                expected = Math.max(expected, length);
+            }
+            int[] snapshot = values.clone();
+            if (longestConsecutiveRun(values) != expected || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Consecutive run differs from sorted scan");
+            }
+        }
+        if (longestConsecutiveRun(new int[0]) != 0
+                || longestConsecutiveRun(new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE}) != 1
+                || longestConsecutiveRun(new int[] {Integer.MAX_VALUE - 1, Integer.MAX_VALUE}) != 2
+                || longestConsecutiveRun(new int[] {100, 4, 200, 1, 3, 2, 2}) != 4) {
+            throw new AssertionError("Consecutive run failed a boundary case");
+        }
+        System.out.println("504 consecutive run checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkConsecutiveRuns();
         checkInversions();
         checkMissingPositives();
         checkMajorityValues();
