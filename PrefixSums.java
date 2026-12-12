@@ -869,7 +869,63 @@ public final class PrefixSums {
         System.out.println("504 consecutive run checks passed.");
     }
 
+    /** Returns the shortest nonempty range with sum at least target, or zero if absent. */
+    public static int shortestRangeAtLeast(int[] values, long target) {
+        Objects.requireNonNull(values, "values");
+        long[] prefix = new long[values.length + 1];
+        for (int i = 0; i < values.length; i++) {
+            prefix[i + 1] = prefix[i] + values[i];
+        }
+        var deque = new java.util.ArrayDeque<Integer>();
+        int shortest = Integer.MAX_VALUE;
+        for (int end = 0; end < prefix.length; end++) {
+            while (!deque.isEmpty() && prefix[end] - prefix[deque.peekFirst()] >= target) {
+                shortest = Math.min(shortest, end - deque.removeFirst());
+            }
+            while (!deque.isEmpty() && prefix[deque.peekLast()] >= prefix[end]) {
+                deque.removeLast();
+            }
+            deque.addLast(end);
+        }
+        return shortest == Integer.MAX_VALUE ? 0 : shortest;
+    }
+
+    private static void checkShortestRanges() {
+        Random random = new Random(1212);
+        for (int trial = 0; trial < 500; trial++) {
+            int[] values = random.ints(random.nextInt(35), -10, 11).toArray();
+            long target = random.nextInt(61) - 30;
+            int[] snapshot = values.clone();
+            int expected = Integer.MAX_VALUE;
+            for (int start = 0; start < values.length; start++) {
+                long sum = 0;
+                for (int end = start; end < values.length; end++) {
+                    sum += values[end];
+                    if (sum >= target) {
+                        expected = Math.min(expected, end - start + 1);
+                    }
+                }
+            }
+            if (expected == Integer.MAX_VALUE) {
+                expected = 0;
+            }
+            if (shortestRangeAtLeast(values, target) != expected
+                    || !java.util.Arrays.equals(snapshot, values)) {
+                throw new AssertionError("Shortest range differs from exhaustive enumeration");
+            }
+        }
+        if (shortestRangeAtLeast(new int[0], -1) != 0
+                || shortestRangeAtLeast(new int[] {2, -1, 2}, 3) != 3
+                || shortestRangeAtLeast(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE}, 4_294_967_294L) != 2
+                || shortestRangeAtLeast(new int[] {0}, Long.MAX_VALUE) != 0
+                || shortestRangeAtLeast(new int[] {-1}, Long.MIN_VALUE) != 1) {
+            throw new AssertionError("Shortest range failed a boundary case");
+        }
+        System.out.println("505 shortest range checks passed.");
+    }
+
     public static void main(String[] args) {
+        checkShortestRanges();
         checkConsecutiveRuns();
         checkInversions();
         checkMissingPositives();
